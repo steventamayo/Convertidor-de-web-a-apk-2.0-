@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>APK Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna en móvil; formulario a la izquierda y registro de APK a la derecha en pantallas anchas. */
+:root{
+  --bg:#F2F4F3; --surface:#FFFFFF; --surface2:#E9EEEC; --ink:#13201C; --muted:#566761; --line:#D3DCD8;
+  --accent:#0A7C6E; --accent-ink:#FFFFFF; --accent-soft:#DDF0EC;
+  --ok:#1B7F46; --warn:#9A5B00; --bad:#B3261E;
+  --log-bg:#0F1A17; --log-fg:#CDE5DD; --log-ok:#7FE3A8; --log-err:#FF9B8F;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1513; --surface:#15201D; --surface2:#1C2A26; --ink:#E3EEEA; --muted:#8EA39C; --line:#2A3A35;
+    --accent:#39C2AE; --accent-ink:#06201C; --accent-soft:#17332E;
+    --ok:#5FD08C; --warn:#E0A445; --bad:#FF8A7D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1513; --surface:#15201D; --surface2:#1C2A26; --ink:#E3EEEA; --muted:#8EA39C; --line:#2A3A35;
+  --accent:#39C2AE; --accent-ink:#06201C; --accent-soft:#17332E;
+  --ok:#5FD08C; --warn:#E0A445; --bad:#FF8A7D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:max(28px,env(safe-area-inset-top,0px)) 8px}
+h1{font:700 30px/1.15 var(--font-display);margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:62ch}
+main{padding-block:16px 48px}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:960px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.col{display:grid;gap:20px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+h2{font:700 18px/1.2 var(--font-display);margin:0 0 4px}
+.sub{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+.hint{font-weight:400;color:var(--muted);font-size:12.5px;margin-top:4px;display:block}
+input[type=text],input[type=url],input[type=password],input[type=color]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;min-height:42px}
+input[type=color]{padding:4px;height:42px}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.chip:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+input:disabled{opacity:.6}
+.row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}
+.field{min-width:0;margin-bottom:14px}
+.row .field{margin-bottom:0}
+.perms{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:500;font-size:14px;margin:0;background:var(--bg)}
+.chip:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.chip input{accent-color:var(--accent);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:600 14px var(--font-body);cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;font-size:13.5px}
+details p,details ol,details ul{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+details ol,details ul{padding-left:20px}
+a{color:var(--accent)}
+.user{display:flex;align-items:center;gap:12px}
+.user img{width:40px;height:40px;border-radius:50%;border:1px solid var(--line)}
+.user b{display:block}
+.user span{color:var(--muted);font-size:13px}
+.icon-pick{display:flex;align-items:center;gap:12px}
+.icon-pick img{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);object-fit:cover;background:var(--surface2)}
+.log{background:var(--log-bg);color:var(--log-fg);font:12.5px/1.6 var(--font-mono);padding:12px;border-radius:8px;max-height:260px;overflow:auto;overflow-wrap:anywhere}
+.log div.ok{color:var(--log-ok)} .log div.err{color:var(--log-err)}
+.apps{display:grid;gap:12px}
+.app{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.app-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.app-head b{font:700 16px var(--font-display);overflow-wrap:anywhere}
+.meta{font:12px/1.6 var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.pill.listo{color:var(--ok)} .pill.compilando{color:var(--warn)} .pill.error{color:var(--bad)}
+.app .actions{margin-top:0}
+.empty{color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center;font-size:14px}
+#note{min-height:20px;font-size:13.5px;margin:0 0 12px}
+#note.err{color:var(--bad)} #note.ok{color:var(--ok)}
+.warnbox{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>APK Forge</h1>
+  <p>Convierte una página web en una APK de Android real. La compilación ocurre en tu propia cuenta de GitHub y cada APK queda registrada para que la puedas actualizar.</p>
+</div></header>
+
+<main class="wrap"><div class="grid">
+  <div class="col">
+
+    <section class="card" id="connect-card">
+      <h2>1. Conectar GitHub</h2>
+      <p class="sub">El token se guarda solo en este navegador y se envía únicamente a api.github.com.</p>
+      <div id="connect-form">
+        <div class="field">
+          <label for="token">Token de acceso personal (classic)</label>
+          <input id="token" type="password" autocomplete="off" placeholder="ghp_…">
+          <span class="hint">Permisos necesarios: <b>repo</b> y <b>workflow</b>.</span>
+        </div>
+        <label class="chip" style="display:inline-flex;margin-bottom:6px" for="remember"><input type="checkbox" id="remember" checked> Recordar en este dispositivo</label>
+        <div class="actions"><button class="btn" id="btn-connect" type="button">Conectar</button></div>
+        <details>
+          <summary>¿Cómo creo el token?</summary>
+          <ol>
+            <li>Abre <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=APK%20Forge" target="_blank" rel="noopener">este enlace</a> con los permisos ya marcados.</li>
+            <li>Elige una fecha de vencimiento y pulsa «Generate token».</li>
+            <li>Copia el token y pégalo aquí.</li>
+          </ol>
+        </details>
+      </div>
+      <div id="connected" hidden>
+        <div class="user"><img id="u-avatar" alt=""><div><b id="u-name"></b><span id="u-sub"></span></div></div>
+        <div class="actions"><button class="btn ghost sm" id="btn-disconnect" type="button">Desconectar</button></div>
+      </div>
+    </section>
+
+    <section class="card" id="builder" hidden>
+      <h2 id="builder-title">2. Nueva APK</h2>
+      <p class="sub" id="builder-sub">Completa los datos y GitHub compilará el archivo .apk firmado.</p>
+      <div class="row">
+        <div class="field"><label for="f-name">Nombre de la app</label><input id="f-name" type="text" maxlength="40" placeholder="Mi Tienda"></div>
+        <div class="field"><label for="f-url">Dirección web (https)</label><input id="f-url" type="url" placeholder="https://mitienda.com"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-appid">ID del paquete</label><input id="f-appid" type="text" placeholder="com.usuario.mitienda" autocapitalize="none" spellcheck="false"><span class="hint" id="appid-hint">No lo cambies después: Android lo usa para saber que es la misma app.</span></div>
+        <div class="field"><label for="f-version">Versión</label><input id="f-version" type="text" value="1.0.0" inputmode="decimal"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-icon">Icono (cualquier imagen, hasta 50 MB)</label>
+          <div class="icon-pick"><img id="icon-prev" alt="" hidden><input id="f-icon" type="file" accept="image/*"></div>
+          <span class="hint">Se recorta al centro y se ajusta a 1024×1024 para Android.</span>
+        </div>
+        <div class="field"><label for="f-bg">Color de fondo del icono</label><input id="f-bg" type="color" value="#ffffff"></div>
+      </div>
+      <div class="field">
+        <label>Permisos que tendrá la APK</label>
+        <div class="perms" id="perms">
+          <label class="chip"><input type="checkbox" data-perm="camera" checked> Cámara</label>
+          <label class="chip"><input type="checkbox" data-perm="mic" checked> Micrófono</label>
+          <label class="chip"><input type="checkbox" data-perm="media" checked> Fotos y video</label>
+          <label class="chip"><input type="checkbox" data-perm="location"> Ubicación</label>
+          <label class="chip"><input type="checkbox" data-perm="notif"> Notificaciones</label>
+        </div>
+        <span class="hint">Android pide autorización al usuario la primera vez que la web usa cada permiso.</span>
+      </div>
+      <div class="field">
+        <label class="chip" style="display:inline-flex" for="f-nav"><input type="checkbox" id="f-nav"> Mantener todos los enlaces dentro de la app</label>
+        <span class="hint">Actívalo si tu web usa inicio de sesión con Google u otros dominios. Apagado, los enlaces externos (como WhatsApp) se abren fuera de la app.</span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btn-build" type="button">Crear y compilar APK</button>
+        <button class="btn ghost" id="btn-cancel" type="button" hidden>Cancelar edición</button>
+      </div>
+      <details>
+        <summary>Cómo funciona</summary>
+        <ul>
+          <li>Se crea un repositorio privado por app con un proyecto Capacitor que abre tu web dentro de un WebView nativo.</li>
+          <li>GitHub Actions compila la APK y la publica como release. La llave de firma se crea una vez y se reutiliza, así cada actualización instala encima de la anterior.</li>
+          <li>El registro de todas tus APK vive en el repositorio privado <b>apk-forge-registro</b>, en tu cuenta.</li>
+          <li>La web cargada puede usar <code>Capacitor.Plugins.Share</code> para compartir por WhatsApp y otras apps.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="card" id="log-card" hidden>
+      <h2>Progreso</h2>
+      <p class="sub">Una compilación tarda entre 4 y 10 minutos. Puedes cerrar la página; el estado se revisa desde «Mis APK».</p>
+      <div class="log" id="log" role="log" aria-live="polite"></div>
+      <div class="actions" id="log-actions"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="apps-card" hidden>
+      <h2>Mis APK</h2>
+      <p class="sub">Registro de las apps creadas con esta cuenta.</p>
+      <p id="note" role="status"></p>
+      <div class="apps" id="apps"></div>
+    </section>
+  </div>
+</div></main>
+
+<script type="text/plain" id="tpl-workflow">
+name: Compilar APK
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Crear proyecto Android
+        run: test -d android || npx cap add android
+      - name: Generar iconos
+        if: hashFiles('assets/icon-only.png') != ''
+        continue-on-error: true
+        run: npx capacitor-assets generate --android
+      - name: Llave de firma (se crea una sola vez)
+        run: |
+          if [ ! -f keystore/release.jks ]; then
+            mkdir -p keystore
+            PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore keystore/release.jks -storepass "$PASS" -keypass "$PASS" -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=APK Forge, O=Personal, C=EC"
+            echo "pass=$PASS" > keystore/keystore.properties
+            git config user.name "apk-forge"
+            git config user.email "apk-forge@users.noreply.github.com"
+            git add keystore
+            git commit -m "Crear llave de firma"
+            git pull --rebase || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+      - name: Permisos, versión y firma
+        run: node scripts/patch-android.js
+      - name: Sincronizar web
+        run: npx cap sync android
+      - name: Aceptar licencias de Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Preparar archivo
+        run: |
+          SLUG=$(node -p "require('./apk-forge.json').slug")
+          VER=$(node -p "require('./apk-forge.json').version")
+          NAME="$SLUG-v$VER-b$GITHUB_RUN_NUMBER.apk"
+          APK=$(find android/app/build/outputs -name "*.apk" | head -n 1)
+          test -n "$APK" || { echo "No se encontro ninguna APK compilada"; exit 1; }
+          cp "$APK" "$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "TAG=v$VER-b$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: "*.apk"
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$APK_NAME" --target "$GITHUB_SHA" --title "$TAG" --notes "APK compilada con APK Forge"
+</script>
+
+<script type="text/plain" id="tpl-patch">
+const fs = require('fs');
+const cfg = JSON.parse(fs.readFileSync('apk-forge.json', 'utf8'));
+
+const PERMS = {
+  camera: ['android.permission.CAMERA'],
+  mic: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
+  media: [
+    'android.permission.READ_MEDIA_IMAGES',
+    'android.permission.READ_MEDIA_VIDEO',
+    'android.permission.READ_MEDIA_AUDIO',
+    'android.permission.READ_EXTERNAL_STORAGE|maxSdkVersion=32',
+    'android.permission.WRITE_EXTERNAL_STORAGE|maxSdkVersion=29'
+  ],
+  location: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'],
+  notif: ['android.permission.POST_NOTIFICATIONS']
+};
+const FEATURES = {
+  camera: ['android.hardware.camera', 'android.hardware.camera.autofocus'],
+  mic: ['android.hardware.microphone']
+};
+
+const mp = 'android/app/src/main/AndroidManifest.xml';
+let m = fs.readFileSync(mp, 'utf8');
+const want = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE'];
+(cfg.permissions || []).forEach(function (k) { (PERMS[k] || []).forEach(function (p) { want.push(p); }); });
+const add = [];
+want.forEach(function (p) {
+  const parts = p.split('|');
+  const name = parts[0];
+  if (m.indexOf('"' + name + '"') !== -1) return;
+  const extra = parts[1] ? ' android:' + parts[1].replace('=', '="') + '"' : '';
+  add.push('<uses-permission android:name="' + name + '"' + extra + ' />');
+});
+(cfg.permissions || []).forEach(function (k) {
+  (FEATURES[k] || []).forEach(function (f) {
+    if (m.indexOf('"' + f + '"') === -1) add.push('<uses-feature android:name="' + f + '" android:required="false" />');
+  });
+});
+if (add.length) m = m.replace('<application', add.join('\n    ') + '\n\n    <application');
+fs.writeFileSync(mp, m);
+
+const gp = 'android/app/build.gradle';
+let g = fs.readFileSync(gp, 'utf8');
+g = g.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.GITHUB_RUN_NUMBER);
+g = g.replace(/versionName\s+"[^"]*"/, 'versionName "' + cfg.version + '"');
+if (g.indexOf('apkForgeSigning') === -1) {
+  g += '\n// apkForgeSigning\n' +
+    'def ksProps = new Properties()\n' +
+    "ksProps.load(new java.io.FileInputStream(rootProject.file('../keystore/keystore.properties')))\n" +
+    'android {\n' +
+    '    signingConfigs {\n' +
+    '        release {\n' +
+    "            storeFile rootProject.file('../keystore/release.jks')\n" +
+    "            storePassword ksProps['pass']\n" +
+    "            keyAlias 'app'\n" +
+    "            keyPassword ksProps['pass']\n" +
+    '        }\n' +
+    '    }\n' +
+    '    lint {\n' +
+    '        checkReleaseBuilds false\n' +
+    '        abortOnError false\n' +
+    '    }\n' +
+    '    buildTypes {\n' +
+    '        release {\n' +
+    '            signingConfig signingConfigs.release\n' +
+    '            minifyEnabled false\n' +
+    '        }\n' +
+    '    }\n' +
+    '}\n';
+}
+fs.writeFileSync(gp, g);
+// Reparar iconos: si el XML del icono adaptable apunta a un fondo en mipmap que no existe, usar un color.
+const resDir = 'android/app/src/main/res';
+const mipDirs = fs.readdirSync(resDir).filter(function (d) { return d.indexOf('mipmap') === 0; });
+const hasBg = mipDirs.some(function (d) {
+  return fs.readdirSync(resDir + '/' + d).some(function (f) {
+    return f.indexOf('ic_launcher_background.') === 0 && f.indexOf('.xml') === -1;
+  });
+});
+if (!hasBg) {
+  ['ic_launcher.xml', 'ic_launcher_round.xml'].forEach(function (n) {
+    const p = resDir + '/mipmap-anydpi-v26/' + n;
+    if (fs.existsSync(p)) {
+      const x = fs.readFileSync(p, 'utf8').split('@mipmap/ic_launcher_background').join('@color/ic_launcher_background');
+      fs.writeFileSync(p, x);
+    }
+  });
+  fs.mkdirSync(resDir + '/values', { recursive: true });
+  fs.writeFileSync(resDir + '/values/ic_launcher_background.xml',
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">' + (cfg.iconBg || '#FFFFFF') + '</color>\n</resources>\n');
+  console.log('Fondo del icono reparado con color ' + (cfg.iconBg || '#FFFFFF'));
+}
+console.log('Android listo: ' + cfg.name + ' v' + cfg.version);
+</script>
+
+<script>
+(function(){
+'use strict';
+var API = 'https://api.github.com';
+var REG_REPO = 'apk-forge-registro';
+var $ = function(s){ return document.querySelector(s); };
+var S = { token:null, user:null, registry:{apps:[]}, regSha:null, busy:false, editing:null, icon:null, appIdTouched:false };
+
+function sget(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function sset(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function enc(s){ var b=new TextEncoder().encode(s), r=''; b.forEach(function(c){ r+=String.fromCharCode(c); }); return btoa(r); }
+function dec(b){ return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),function(c){ return c.charCodeAt(0); })); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function slug(s){ var r=String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); return r||'app'; }
+function fmtDate(iso){ try{ return new Date(iso).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'}); }catch(e){ return iso||''; } }
+function fmtSize(n){ return n? (n/1048576).toFixed(1)+' MB':''; }
+function fmtBytes(n){ return n<1048576? Math.max(1,Math.round(n/1024))+' KB' : (n/1048576).toFixed(1)+' MB'; }
+
+/* ---------- GitHub ---------- */
+async function gh(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({ 'Authorization':'Bearer '+S.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' }, opts.body?{'Content-Type':'application/json'}:{}, opts.headers||{});
+  var res = await fetch(path.indexOf('http')===0?path:API+path, { method:opts.method||'GET', headers:headers, body:opts.body?JSON.stringify(opts.body):undefined });
+  if(res.status===204) return null;
+  var data=null; try{ data=await res.json(); }catch(e){}
+  if(!res.ok){ var err=new Error((data&&data.message)||('HTTP '+res.status)); err.status=res.status; err.data=data; throw err; }
+  return data;
+}
+function friendly(e){
+  var m = e && e.message ? e.message : String(e);
+  if(e && e.status===401) return 'GitHub no aceptó el token. Revisa que esté bien copiado y que no haya vencido.';
+  if(/workflow/i.test(m) && /scope/i.test(m)) return 'El token no tiene el permiso «workflow». Crea uno nuevo con los permisos repo y workflow.';
+  if(e && e.status===403) return 'GitHub rechazó la acción: '+m;
+  if(e instanceof TypeError) return 'No se pudo conectar con GitHub. Revisa tu conexión a internet.';
+  return m;
+}
+
+/* ---------- Log ---------- */
+function log(msg, cls, live){
+  var box=$('#log'); var last=box.lastElementChild;
+  var d=(live && last && last.dataset.live)? last : document.createElement('div');
+  d.textContent=msg; d.className=cls||''; if(live) d.dataset.live='1'; else delete d.dataset.live;
+  if(d!==last) box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+}
+function note(msg, cls){ var n=$('#note'); n.textContent=msg||''; n.className=cls||''; if(msg && !$('#log-card').hidden) log(msg,cls); }
+
+/* ---------- Conexión y registro ---------- */
+async function connect(tok, remember){
+  var btn=$('#btn-connect'); btn.disabled=true;
+  try{
+    S.token=tok.trim();
+    var res = await fetch(API+'/user',{headers:{'Authorization':'Bearer '+S.token,'Accept':'application/vnd.github+json'}});
+    if(!res.ok){ var er=new Error('Token inválido'); er.status=res.status; throw er; }
+    S.user = await res.json();
+    var scopes = res.headers.get('x-oauth-scopes');
+    if(remember) sset('apkforge.token', S.token); else sset('apkforge.token', null);
+    $('#connect-form').hidden=true; $('#connected').hidden=false;
+    $('#u-avatar').src=S.user.avatar_url; $('#u-name').textContent=S.user.name||S.user.login; $('#u-sub').textContent='@'+S.user.login;
+    $('#builder').hidden=false; $('#apps-card').hidden=false;
+    if(scopes!==null && (scopes.indexOf('workflow')===-1 || scopes.indexOf('repo')===-1)){
+      note('Este token no tiene los permisos repo y workflow. La compilación fallará hasta que uses uno con ambos.','err');
+    } else note('');
+    await loadRegistry();
+    prefillAppId();
+    renderApps();
+  }catch(e){
+    S.token=null; S.user=null;
+    alert_(friendly(e));
+  }finally{ btn.disabled=false; }
+}
+function alert_(m){ var h=$('#token'); h.setCustomValidity(m); h.reportValidity(); setTimeout(function(){ h.setCustomValidity(''); },3000); }
+
+function disconnect(){
+  S.token=null; S.user=null; S.registry={apps:[]}; S.regSha=null; S.editing=null;
+  sset('apkforge.token',null);
+  $('#token').value=''; $('#connect-form').hidden=false; $('#connected').hidden=true;
+  $('#builder').hidden=true; $('#apps-card').hidden=true; $('#log-card').hidden=true;
+}
+
+async function loadRegistry(){
+  var u=S.user.login;
+  try{
+    var f=await gh('/repos/'+u+'/'+REG_REPO+'/contents/registro.json');
+    S.regSha=f.sha; S.registry=JSON.parse(dec(f.content)); if(!S.registry.apps) S.registry.apps=[];
+  }catch(e){
+    if(e.status===404){
+      S.regSha=null;
+      var cache=sget('apkforge.reg.'+u);
+      try{ S.registry = cache? JSON.parse(cache) : {apps:[]}; }catch(x){ S.registry={apps:[]}; }
+    } else { note('No pude leer el registro: '+friendly(e),'err'); }
+  }
+}
+async function ensureRegRepo(){
+  var u=S.user.login;
+  try{ await gh('/repos/'+u+'/'+REG_REPO); }
+  catch(e){
+    if(e.status!==404) throw e;
+    await gh('/user/repos',{method:'POST',body:{name:REG_REPO,private:true,auto_init:true,description:'Registro de APK creadas con APK Forge'}});
+    await sleep(2500);
+  }
+}
+async function saveRegistry(){
+  var u=S.user.login, path='/repos/'+u+'/'+REG_REPO+'/contents/registro.json';
+  await ensureRegRepo();
+  var body={message:'Actualizar registro',content:enc(JSON.stringify(S.registry,null,2))};
+  if(S.regSha) body.sha=S.regSha;
+  try{ var r=await gh(path,{method:'PUT',body:body}); S.regSha=r.content.sha; }
+  catch(e){
+    if(e.status===409||e.status===422){
+      try{ var cur=await gh(path); body.sha=cur.sha; }catch(x){ delete body.sha; }
+      var r2=await gh(path,{method:'PUT',body:body}); S.regSha=r2.content.sha;
+    } else throw e;
+  }
+  sset('apkforge.reg.'+u, JSON.stringify(S.registry));
+}
+
+/* ---------- Formulario ---------- */
+function prefillAppId(){
+  if(S.appIdTouched||S.editing) return;
+  var login=S.user?S.user.login.toLowerCase().replace(/[^a-z0-9]/g,''):'usuario';
+  if(/^[0-9]/.test(login)||!login) login='u'+login;
+  var s=slug($('#f-name').value||'miapp').replace(/-/g,''); if(/^[0-9]/.test(s)) s='app'+s;
+  $('#f-appid').value='com.'+login+'.'+s;
+}
+function collect(){
+  var perms=[]; document.querySelectorAll('[data-perm]').forEach(function(c){ if(c.checked) perms.push(c.dataset.perm); });
+  return { name:$('#f-name').value.trim(), url:$('#f-url').value.trim(), appId:$('#f-appid').value.trim(), version:$('#f-version').value.trim(), iconBg:$('#f-bg').value, permissions:perms, keepNav:$('#f-nav').checked };
+}
+function validate(f){
+  if(!f.name) return 'Escribe el nombre de la app.';
+  if(!/^https:\/\/[^\s/]+\.[^\s/]+/.test(f.url)) return 'La dirección web debe empezar con https:// y ser válida.';
+  if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(f.appId)) return 'El ID del paquete debe ser como com.usuario.miapp (minúsculas, números y puntos).';
+  if(!/^\d+(\.\d+){0,2}$/.test(f.version)) return 'La versión debe ser como 1.0.0.';
+  return null;
+}
+function processIcon(file){
+  return new Promise(function(res,rej){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      function mk(scale){
+        var c=document.createElement('canvas'); c.width=c.height=1024; var x=c.getContext('2d');
+        var s=1024*scale, r=Math.max(s/img.width,s/img.height), w=img.width*r, h=img.height*r;
+        x.save(); x.beginPath(); x.rect((1024-s)/2,(1024-s)/2,s,s); x.clip(); x.drawImage(img,(1024-w)/2,(1024-h)/2,w,h); x.restore();
+        return c.toDataURL('image/png');
+      }
+      var only=mk(1), fg=mk(0.62); URL.revokeObjectURL(url);
+      res({only:only.split(',')[1], fg:fg.split(',')[1], preview:only});
+    };
+    img.onerror=function(){ rej(new Error('No pude abrir esa imagen. Prueba con PNG, JPG o WebP.')); };
+    img.src=url;
+  });
+}
+function solidPng(color){
+  var c=document.createElement('canvas'); c.width=c.height=1024;
+  var x=c.getContext('2d'); x.fillStyle=color; x.fillRect(0,0,1024,1024);
+  return c.toDataURL('image/png').split(',')[1];
+}
+function setBusy(b){ $('#btn-build').disabled=b; $('#btn-connect').disabled=b; }
+function resetForm(){
+  S.editing=null; S.icon=null; S.appIdTouched=false;
+  $('#f-name').value=''; $('#f-url').value=''; $('#f-version').value='1.0.0'; $('#f-bg').value='#ffffff'; $('#f-nav').checked=false;
+  $('#f-icon').value=''; $('#icon-prev').hidden=true; $('#f-appid').disabled=false; $('#f-name').disabled=false;
+  document.querySelectorAll('[data-perm]').forEach(function(c){ c.checked=['camera','mic','media'].indexOf(c.dataset.perm)!==-1; });
+  $('#builder-title').textContent='2. Nueva APK'; $('#builder-sub').textContent='Completa los datos y GitHub compilará el archivo .apk firmado.';
+  $('#btn-build').textContent='Crear y compilar APK'; $('#btn-cancel').hidden=true;
+  $('#appid-hint').textContent='No lo cambies después: Android lo usa para saber que es la misma app.';
+  prefillAppId();
+}
+function startEdit(app){
+  S.editing=app.id; S.icon=null;
+  $('#f-name').value=app.name; $('#f-name').disabled=true; $('#f-url').value=app.url; $('#f-appid').value=app.appId; $('#f-appid').disabled=true;
+  var p=app.version.split('.').map(Number); while(p.length<3) p.push(0); p[2]++; $('#f-version').value=p.join('.');
+  $('#f-bg').value=app.iconBg||'#ffffff'; $('#f-nav').checked=!!app.keepNav;
+  document.querySelectorAll('[data-perm]').forEach(function(c){ c.checked=(app.permissions||[]).indexOf(c.dataset.perm)!==-1; });
+  $('#builder-title').textContent='Actualizar '+app.name;
+  $('#builder-sub').textContent='Cambia lo que necesites. Se compilará una nueva versión firmada con la misma llave, así se instala encima de la anterior.';
+  $('#btn-build').textContent='Actualizar y compilar APK'; $('#btn-cancel').hidden=false;
+  $('#appid-hint').textContent='Bloqueado para que Android la reconozca como la misma app.';
+  $('#builder').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- Archivos del proyecto ---------- */
+function makeFiles(f, repo){
+  var host=new URL(f.url).hostname;
+  var nav=f.keepNav?['*']:[host,'*.'+host];
+  var cfg={ appId:f.appId, appName:f.name, webDir:'www', backgroundColor:f.iconBg,
+    server:{ url:f.url, cleartext:false, allowNavigation:nav }, android:{ allowMixedContent:false } };
+  var pkg={ name:slug(f.name), version:f.version, private:true,
+    dependencies:{ '@capacitor/android':'^7.0.0','@capacitor/core':'^7.0.0','@capacitor/share':'^7.0.0','@capacitor/camera':'^7.0.0','@capacitor/filesystem':'^7.0.0' },
+    devDependencies:{ '@capacitor/cli':'^7.0.0','@capacitor/assets':'^3.0.5' } };
+  var forge={ name:f.name, slug:slug(f.name), url:f.url, appId:f.appId, version:f.version, iconBg:f.iconBg, permissions:f.permissions, keepNavigation:f.keepNav };
+  var www='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(f.name)+'</title>'+
+    '<meta http-equiv="refresh" content="0;url='+esc(f.url)+'"></head><body style="font-family:sans-serif;padding:24px">Abriendo <a href="'+esc(f.url)+'">'+esc(f.name)+'</a>…</body></html>';
+  var files=[
+    {path:'apk-forge.json', text:JSON.stringify(forge,null,2)},
+    {path:'package.json', text:JSON.stringify(pkg,null,2)},
+    {path:'capacitor.config.json', text:JSON.stringify(cfg,null,2)},
+    {path:'www/index.html', text:www},
+    {path:'scripts/patch-android.js', text:$('#tpl-patch').textContent.replace(/^\n/,'')},
+    {path:'.github/workflows/build.yml', text:$('#tpl-workflow').textContent.replace(/^\n/,'')},
+    {path:'.gitignore', text:'node_modules/\nandroid/\n.gradle/\n*.apk\n'},
+    {path:'README.md', text:'# '+f.name+'\n\nProyecto generado con APK Forge. Abre '+f.url+' dentro de una app Android.\n\nCada push compila una APK firmada y la publica en Releases.\nNo borres la carpeta `keystore/`: es la llave que permite actualizar la app.\n'}
+  ];
+  if(S.icon){
+    files.push({path:'assets/icon-only.png', b64:S.icon.only});
+    files.push({path:'assets/icon-foreground.png', b64:S.icon.fg});
+    files.push({path:'assets/icon-background.png', b64:solidPng(f.iconBg)});
+  }
+  return files;
+}
+async function ensureRepo(repo, f){
+  var u=S.user.login;
+  try{ await gh('/repos/'+u+'/'+repo); log('El repositorio ya existe, se actualizará.'); }
+  catch(e){
+    if(e.status!==404) throw e;
+    await gh('/user/repos',{method:'POST',body:{name:repo,private:true,auto_init:true,description:'APK de '+f.name+' (APK Forge)'}});
+    log('Repositorio privado creado.','ok');
+    await sleep(2500);
+  }
+}
+async function commitFiles(repo, files, message){
+  var u=S.user.login, base='/repos/'+u+'/'+repo;
+  var r=await gh(base), br=r.default_branch, ref=null;
+  for(var i=0;i<6;i++){
+    try{ ref=await gh(base+'/git/ref/heads/'+br); break; }catch(e){ if(i===5) throw e; await sleep(2000); }
+  }
+  var parent=await gh(base+'/git/commits/'+ref.object.sha);
+  var tree=[];
+  for(var k=0;k<files.length;k++){
+    var fl=files[k];
+    var blob=await gh(base+'/git/blobs',{method:'POST',body: fl.b64?{content:fl.b64,encoding:'base64'}:{content:fl.text,encoding:'utf-8'}});
+    tree.push({path:fl.path,mode:'100644',type:'blob',sha:blob.sha});
+  }
+  var t=await gh(base+'/git/trees',{method:'POST',body:{base_tree:parent.tree.sha,tree:tree}});
+  var c=await gh(base+'/git/commits',{method:'POST',body:{message:message,tree:t.sha,parents:[ref.object.sha]}});
+  await gh(base+'/git/refs/heads/'+br,{method:'PATCH',body:{sha:c.sha}});
+  return {sha:c.sha, branch:br};
+}
+
+/* ---------- Compilación ---------- */
+async function build(){
+  if(S.busy) return;
+  var f=collect(), err=validate(f);
+  if(err){ $('#log-card').hidden=false; $('#log').innerHTML=''; log(err,'err'); return; }
+  S.busy=true; setBusy(true);
+  $('#log-card').hidden=false; $('#log').innerHTML=''; $('#log-actions').innerHTML='';
+  var app=S.editing? S.registry.apps.find(function(a){ return a.id===S.editing; }) : null;
+  try{
+    var u=S.user.login, repo=app? app.repo : 'apk-'+slug(f.name);
+    log('Preparando repositorio '+repo+'…');
+    await ensureRepo(repo,f);
+    var files=makeFiles(f,repo);
+    log('Subiendo '+files.length+' archivos…');
+    var c=await commitFiles(repo,files,(app?'Actualizar ':'Crear ')+f.name+' v'+f.version);
+    var now=new Date().toISOString();
+    if(!app){ app={id:uid(), createdAt:now}; S.registry.apps.unshift(app); }
+    Object.assign(app,{ name:f.name, url:f.url, appId:f.appId, version:f.version, repo:repo, permissions:f.permissions, keepNav:f.keepNav, iconBg:f.iconBg,
+      updatedAt:now, status:'compilando', repoUrl:'https://github.com/'+u+'/'+repo, hasIcon:!!(app.hasIcon||S.icon) });
+    await saveRegistry(); renderApps();
+    log('Código subido. GitHub está compilando la APK…','ok');
+    await watch(app,c.sha,null);
+    await saveRegistry();
+  }catch(e){
+    log(friendly(e),'err');
+    if(app){ app.status='error'; try{ await saveRegistry(); }catch(x){} }
+  }finally{
+    S.busy=false; setBusy(false); renderApps();
+    if(app && app.status==='listo') resetForm();
+  }
+}
+async function fetchRelease(app){
+  var u=S.user.login;
+  var rel=await gh('/repos/'+u+'/'+app.repo+'/releases/latest');
+  var asset=(rel.assets||[]).find(function(a){ return /\.apk$/.test(a.name); });
+  if(!asset) throw new Error('La release existe pero no tiene archivo APK.');
+  app.release={ tag:rel.tag_name, html:rel.html_url, assetId:asset.id, assetName:asset.name, size:asset.size, at:rel.published_at };
+}
+async function watch(app, sha, t0){
+  var u=S.user.login, start=Date.now();
+  app.status='compilando';
+  for(var i=0;i<200;i++){
+    await sleep(i<3?4000:9000);
+    var d=await gh('/repos/'+u+'/'+app.repo+'/actions/runs?per_page=10');
+    var run=(d.workflow_runs||[]).find(function(r){ return sha? r.head_sha===sha : new Date(r.created_at).getTime()>=t0-15000; });
+    var el=Math.round((Date.now()-start)/1000);
+    if(!run){ log('Esperando que GitHub inicie la compilación… '+el+' s','',true); continue; }
+    app.runUrl=run.html_url;
+    if(run.status!=='completed'){ log((run.status==='queued'?'En cola':'Compilando')+' · '+el+' s','',true); continue; }
+    if(run.conclusion==='success'){
+      await fetchRelease(app); app.status='listo'; app.updatedAt=new Date().toISOString();
+      log('APK lista: '+app.release.assetName+' ('+fmtSize(app.release.size)+')','ok'); showDone(app); return true;
+    }
+    app.status='error';
+    log('La compilación falló ('+run.conclusion+'). Detalle: '+run.html_url,'err');
+    await diagnose(app,run); return false;
+  }
+  log('La compilación sigue en curso. Pulsa «Revisar estado» en Mis APK más tarde.');
+  return false;
+}
+function templateFiles(){
+  return [
+    {path:'scripts/patch-android.js', text:$('#tpl-patch').textContent.replace(/^\n/,'')},
+    {path:'.github/workflows/build.yml', text:$('#tpl-workflow').textContent.replace(/^\n/,'')}
+  ];
+}
+function showDone(app){
+  S.lastApp=app.id; app.errorStep='';
+  $('#log-actions').innerHTML='<button class="btn" data-act="download" type="button">Descargar APK</button>'+
+    '<button class="btn ghost" data-act="share" type="button">Compartir</button>'+
+    '<button class="btn ghost" data-act="sharezip" type="button">Compartir como .zip</button>';
+}
+async function diagnose(app, run){
+  try{
+    var u=S.user.login;
+    var j=await gh('/repos/'+u+'/'+app.repo+'/actions/runs/'+run.id+'/jobs');
+    var job=(j.jobs||[])[0]; if(!job) return;
+    var bad=(job.steps||[]).filter(function(s){ return s.conclusion==='failure'; }).map(function(s){ return s.name; });
+    if(bad.length){ app.errorStep=bad.join(', '); log('Paso que falló: '+app.errorStep,'err'); }
+    try{
+      var res=await fetch(API+'/repos/'+u+'/'+app.repo+'/actions/jobs/'+job.id+'/logs',{headers:{'Authorization':'Bearer '+S.token,'Accept':'application/vnd.github+json'}});
+      if(!res.ok) throw new Error('log');
+      var lines=(await res.text()).split('\n').map(function(l){
+        return l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/,'').replace(/\u001b\[[0-9;]*m/g,'').trim();
+      }).filter(Boolean);
+      var hits=lines.filter(function(l){ return /(error|failed|what went wrong|exception|cannot|could not|not found)/i.test(l); });
+      (hits.length?hits:lines).slice(-14).forEach(function(l){ log('  '+l.slice(0,300),'err'); });
+    }catch(x){
+      log('No pude leer el registro completo desde aquí. Ábrelo con el enlace de arriba.');
+    }
+  }catch(e){}
+}
+async function rebuild(app){
+  if(S.busy) return; S.busy=true; setBusy(true);
+  $('#log-card').hidden=false; $('#log').innerHTML=''; $('#log-actions').innerHTML='';
+  try{
+    log('Actualizando las instrucciones de compilación…');
+    var tf=templateFiles();
+    if(app.hasIcon) tf.push({path:'assets/icon-background.png', b64:solidPng(app.iconBg||'#ffffff')});
+    var c=await commitFiles(app.repo,tf,'Recompilar con plantilla actualizada');
+    app.status='compilando'; app.errorStep=''; renderApps(); log('Compilación solicitada.','ok');
+    await watch(app,c.sha,null); await saveRegistry();
+  }catch(e){ log(friendly(e),'err'); }
+  finally{ S.busy=false; setBusy(false); renderApps(); }
+}
+async function checkStatus(app){
+  note('Revisando '+app.name+'…');
+  try{
+    var u=S.user.login;
+    var d=await gh('/repos/'+u+'/'+app.repo+'/actions/runs?per_page=1');
+    var run=(d.workflow_runs||[])[0];
+    if(!run){ note('Todavía no hay compilaciones en este repositorio.'); return; }
+    app.runUrl=run.html_url;
+    if(run.status!=='completed'){ app.status='compilando'; note(app.name+' sigue compilando.'); }
+    else if(run.conclusion==='success'){ await fetchRelease(app); app.status='listo'; $('#log-card').hidden=false; note(app.name+' está lista para descargar.','ok'); showDone(app); }
+    else { app.status='error'; $('#log-card').hidden=false; $('#log').innerHTML=''; $('#log-actions').innerHTML=''; note('La última compilación falló. Detalle: '+run.html_url,'err'); await diagnose(app,run); }
+    await saveRegistry();
+  }catch(e){ note(friendly(e),'err'); }
+  renderApps();
+}
+
+/* ---------- Descargar y compartir ---------- */
+async function fetchApk(app){
+  if(!app.release) throw new Error('Esta app todavía no tiene una APK compilada.');
+  var res=await fetch(API+'/repos/'+S.user.login+'/'+app.repo+'/releases/assets/'+app.release.assetId,{headers:{'Authorization':'Bearer '+S.token,'Accept':'application/octet-stream'}});
+  if(!res.ok) throw new Error('GitHub respondió '+res.status+' al descargar.');
+  return await res.blob();
+}
+async function download(app){
+  note('Descargando '+app.release.assetName+'…');
+  try{
+    var blob=await fetchApk(app), url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download=app.release.assetName; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },30000);
+    note('Descarga iniciada.','ok');
+  }catch(e){
+    if(e instanceof TypeError){ note('El navegador bloqueó la descarga directa. Abrí la página de la versión para que la bajes desde ahí.','err'); window.open(app.release.html,'_blank','noopener'); }
+    else note(friendly(e),'err');
+  }
+}
+async function share(app, asZip){
+  note('Preparando archivo…');
+  try{
+    var blob=await fetchApk(app);
+    var name=app.release.assetName+(asZip?'.zip':'');
+    var file=new File([blob],name,{type:asZip?'application/zip':'application/vnd.android.package-archive'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:app.name, text:app.name+' v'+app.version});
+      note('Listo.','ok'); return;
+    }
+    throw new Error('compartir-no-soportado');
+  }catch(e){
+    if(e && e.name==='AbortError'){ note(''); return; }
+    var link=app.release? app.release.html : app.repoUrl;
+    note('Este navegador no permite compartir el archivo. Se abre WhatsApp con el enlace de la versión, que solo ve quien tenga acceso a tu repositorio privado.','err');
+    window.open('https://wa.me/?text='+encodeURIComponent(app.name+' v'+app.version+'\n'+link),'_blank','noopener');
+  }
+}
+
+/* ---------- Render ---------- */
+function renderApps(){
+  var box=$('#apps'), apps=S.registry.apps||[];
+  if(!apps.length){ box.innerHTML='<div class="empty">Aún no hay APK. Crea la primera con el formulario.</div>'; return; }
+  box.innerHTML=apps.map(function(a){
+    var ready=a.status==='listo' && a.release;
+    var st={listo:'Lista',compilando:'Compilando',error:'Con error'}[a.status]||a.status;
+    return '<article class="app" data-id="'+esc(a.id)+'">'+
+      '<div class="app-head"><b>'+esc(a.name)+'</b><span class="pill '+esc(a.status)+'">'+esc(st)+'</span></div>'+
+      '<div class="meta">v'+esc(a.version)+' · '+esc(a.appId)+'<br>'+esc(a.url)+'<br>Actualizada '+esc(fmtDate(a.updatedAt))+(ready?' · '+esc(fmtSize(a.release.size)):'')+(a.status==='error'&&a.errorStep?'<br>Falló en: '+esc(a.errorStep):'')+'</div>'+
+      '<div class="actions">'+
+        (ready?'<button class="btn sm" data-act="download" type="button">Descargar APK</button><button class="btn ghost sm" data-act="share" type="button">Compartir</button><button class="btn ghost sm" data-act="sharezip" type="button">Compartir como .zip</button>':'')+
+        '<button class="btn ghost sm" data-act="edit" type="button"'+(S.busy?' disabled':'')+'>Actualizar</button>'+
+        '<button class="btn ghost sm" data-act="rebuild" type="button"'+(S.busy?' disabled':'')+'>Recompilar</button>'+
+        '<button class="btn ghost sm" data-act="check" type="button">Revisar estado</button>'+
+        '<a class="btn ghost sm" href="'+esc(a.repoUrl)+'" target="_blank" rel="noopener">Repositorio</a>'+
+        (a.runUrl?'<a class="btn ghost sm" href="'+esc(a.runUrl)+'" target="_blank" rel="noopener">Ver compilación</a>':'')+
+        '<button class="btn ghost sm danger" data-act="remove" type="button">Quitar del registro</button>'+
+      '</div></article>';
+  }).join('');
+}
+
+/* ---------- Eventos ---------- */
+$('#btn-connect').addEventListener('click',function(){ var t=$('#token').value; if(!t.trim()){ alert_('Pega tu token de GitHub.'); return; } connect(t,$('#remember').checked); });
+$('#token').addEventListener('keydown',function(e){ if(e.key==='Enter') $('#btn-connect').click(); });
+$('#btn-disconnect').addEventListener('click',disconnect);
+$('#btn-build').addEventListener('click',build);
+$('#btn-cancel').addEventListener('click',resetForm);
+$('#f-name').addEventListener('input',prefillAppId);
+$('#f-appid').addEventListener('input',function(){ S.appIdTouched=true; });
+$('#f-icon').addEventListener('change',async function(e){
+  var file=e.target.files[0]; if(!file){ S.icon=null; $('#icon-prev').hidden=true; return; }
+  if(file.size>50*1024*1024){
+    S.icon=null; $('#icon-prev').hidden=true; e.target.value='';
+    note('La imagen pesa '+(file.size/1048576).toFixed(1)+' MB y el máximo es 50 MB.','err'); return;
+  }
+  try{
+    S.icon=await processIcon(file); $('#icon-prev').src=S.icon.preview; $('#icon-prev').hidden=false;
+    note('Icono cargado ('+fmtBytes(file.size)+') y ajustado a 1024×1024.','ok');
+  }
+  catch(x){ S.icon=null; $('#icon-prev').hidden=true; note(x.message,'err'); }
+});
+$('#apps').addEventListener('click',async function(e){
+  var btn=e.target.closest('[data-act]'); if(!btn) return;
+  var card=btn.closest('.app'), app=S.registry.apps.find(function(a){ return a.id===card.dataset.id; }); if(!app) return;
+  var act=btn.dataset.act;
+  if(act==='download') download(app);
+  else if(act==='share') share(app,false);
+  else if(act==='sharezip') share(app,true);
+  else if(act==='edit') startEdit(app);
+  else if(act==='rebuild') rebuild(app);
+  else if(act==='check') checkStatus(app);
+  else if(act==='remove'){
+    if(btn.dataset.sure!=='1'){ btn.dataset.sure='1'; btn.textContent='Pulsa de nuevo para quitar'; setTimeout(function(){ btn.dataset.sure=''; btn.textContent='Quitar del registro'; },4000); return; }
+    S.registry.apps=S.registry.apps.filter(function(a){ return a.id!==app.id; });
+    try{ await saveRegistry(); note('Quitada del registro. El repositorio de GitHub sigue existiendo.','ok'); }catch(x){ note(friendly(x),'err'); }
+    renderApps();
+  }
+});
+
+$('#log-actions').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var app=S.registry.apps.find(function(a){ return a.id===S.lastApp; }); if(!app) return;
+  if(b.dataset.act==='download') download(app);
+  else if(b.dataset.act==='share') share(app,false);
+  else if(b.dataset.act==='sharezip') share(app,true);
+});
+
+var saved=sget('apkforge.token');
+if(saved){ $('#token').value=saved; connect(saved,true); }
+})();
+</script>
+</body>
+</html>
